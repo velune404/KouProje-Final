@@ -1,0 +1,29 @@
+<div id="staj-bildirim-widget" style="position: fixed; bottom: 22px; right: 24px; z-index: 1050;">
+    <a href="/Bildirim/Index" title="Bildirim Merkezi"
+       style="display: inline-flex; align-items: center; gap: 8px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; text-decoration: none; font-size: 0.875rem; font-weight: 600; box-shadow: 0 6px 18px rgba(15,23,42,0.25); border: 1px solid rgba(255,255,255,0.12);">
+        <span>🔔 Bildirimler</span>
+        <span id="staj-bildirim-sayac" style="display: none; background: #ef4444; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;">0</span>
+    </a>
+</div>
+<script>
+    (function () {
+        function bildirimSayaciniGuncelle() {
+            fetch('/Bildirim/OzetJson', { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (!data) return;
+                    var rozet = document.getElementById('staj-bildirim-sayac');
+                    if (!rozet) return;
+                    if (data.okunmamisSayisi > 0) {
+                        rozet.textContent = data.okunmamisSayisi;
+                        rozet.style.display = 'inline-block';
+                    } else {
+                        rozet.style.display = 'none';
+                    }
+                })
+                .catch(function () { });
+        }
+        bildirimSayaciniGuncelle();
+        setInterval(bildirimSayaciniGuncelle, 15000);
+    })();
+</script>

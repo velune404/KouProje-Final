@@ -7,54 +7,12 @@
 }
 <link rel="stylesheet" href="@Url.Content("~/css/adminbasvuru.css")" />
 
-<style>
-    .ab-islem-grup {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-    }
-
-    .ab-btn-mini {
-        padding: 5px 10px;
-        border-radius: 6px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        text-decoration: none;
-        border: none;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    .ab-modal-bg {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.55);
-        z-index: 9999;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-    }
-
-    .ab-modal-kutu {
-        background: #ffffff;
-        border-radius: 12px;
-        max-width: 460px;
-        width: 100%;
-        padding: 24px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-    }
-</style>
-
 <div class="ab-page">
     <div class="ab-page-heading">
         <div>
             <p class="ab-eyebrow">YÖNETİCİ İŞLEMLERİ</p>
             <h1>@(sekme == "Tamamlanan" ? "Tamamlanan Staj Başvuruları" : "Staj Başvuruları")</h1>
-            <p class="ab-subtitle">EK-16 belgelerini inceleyebilir, filtreleyebilir, onaylayabilir, gerekçeli reddedebilir ve tamamlananlardan EK-17 üretebilirsiniz.</p>
+            <p class="ab-subtitle">EK-16 belgelerini inceleyebilir, filtreleyebilir, onaylayabilir, gerekçeli reddedebilir ve EK-17 formu üretebilirsiniz.</p>
         </div>
         <div style="display:flex; gap:8px;">
             <a asp-controller="Admin" asp-action="AdminListe"
@@ -78,7 +36,7 @@
         <div style="background-color: #f8d7da; color: #842029; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;">@TempData["Hata"]</div>
     }
 
-    <!-- Çok Kriterli Yönetici Filtreleme -->
+    <!-- §4.2 Çok Kriterli Yönetici Filtreleme -->
     <section class="ab-card" style="padding: 16px; margin-bottom: 16px;">
         <form method="get" asp-controller="Admin" asp-action="@(sekme == "Tamamlanan" ? "Tamamlananlar" : "AdminListe")" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
             <div>
@@ -183,63 +141,65 @@
                                 </td>
                                 <td>@basvuru.YuklemeTarihi.ToString("dd.MM.yyyy HH:mm")</td>
                                 <td>
-                                    <span style="padding: 4px 10px; border-radius: 999px; font-size: 0.82em; font-weight: 600; background: @(basvuru.Statu == "Tamamlandı" ? "#d1e7dd" : basvuru.Statu == "Reddedildi" || basvuru.Statu == "Hatalı / Eksik" ? "#f8d7da" : "#fff3cd"); color: @(basvuru.Statu == "Tamamlandı" ? "#0f5132" : basvuru.Statu == "Reddedildi" || basvuru.Statu == "Hatalı / Eksik" ? "#842029" : "#664d03");">
+                                    <span style="padding: 4px 10px; border-radius: 999px; font-size: 0.85em; font-weight: 600; background: @(basvuru.Statu == "Tamamlandı" ? "#d1e7dd" : basvuru.Statu == "Reddedildi" || basvuru.Statu == "Hatalı / Eksik" ? "#f8d7da" : "#fff3cd"); color: @(basvuru.Statu == "Tamamlandı" ? "#0f5132" : basvuru.Statu == "Reddedildi" || basvuru.Statu == "Hatalı / Eksik" ? "#842029" : "#664d03");">
                                         @basvuru.Statu
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="ab-islem-grup">
-                                        <a asp-controller="Admin" asp-action="OcrRapor" asp-route-evrakId="@basvuru.EvrakId" class="ab-btn-mini" style="background:#0d6efd; color:#fff;">OCR Raporu</a>
+                                    <a asp-controller="Admin" asp-action="OcrRapor" asp-route-evrakId="@basvuru.EvrakId" style="background-color: #0d6efd; color: white; padding: 5px 9px; border-radius: 4px; text-decoration: none; font-weight: 600; display: inline-block; margin: 2px;">OCR Raporu</a>
+                                    @if (!string.IsNullOrWhiteSpace(basvuru.GoogleFormUrl))
+                                    {
+                                        <a href="@basvuru.GoogleFormUrl" target="_blank" rel="noopener noreferrer" style="background-color: #6f42c1; color: white; padding: 5px 9px; border-radius: 4px; text-decoration: none; font-weight: 600; display: inline-block; margin: 2px;">Form</a>
+                                    }
+                                    <a asp-controller="Admin" asp-action="Ek17Indir" asp-route-evrakId="@basvuru.EvrakId" style="background-color: #198754; color: white; padding: 5px 9px; border-radius: 4px; text-decoration: none; font-weight: 600; display: inline-block; margin: 2px;">EK-17 (.docx)</a>
+                                    <a asp-controller="Admin" asp-action="Ek17Onizle" asp-route-evrakId="@basvuru.EvrakId" target="_blank" style="background-color: #475569; color: white; padding: 5px 9px; border-radius: 4px; text-decoration: none; font-weight: 600; display: inline-block; margin: 2px;">EK-17 PDF</a>
 
+                                    @if (basvuru.Statu == "Tamamlandı")
+                                    {
+                                        <span style="background-color: #e2e8f0; color: #334155; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 600; margin: 2px; display: inline-block;">
+                                            Kilitli
+                                        </span>
                                         @if (!string.IsNullOrWhiteSpace(basvuru.GoogleFormUrl))
                                         {
-                                            <a href="@basvuru.GoogleFormUrl" target="_blank" rel="noopener noreferrer" class="ab-btn-mini" style="background:#6f42c1; color:#fff;">Form</a>
-                                        }
-
-                                        @if (basvuru.Statu == "Tamamlandı")
-                                        {
-                                            <a asp-controller="Admin" asp-action="Ek17Indir" asp-route-evrakId="@basvuru.EvrakId" class="ab-btn-mini" style="background:#198754; color:#fff;">EK-17 (.docx)</a>
-                                            <a asp-controller="Admin" asp-action="Ek17Onizle" asp-route-evrakId="@basvuru.EvrakId" target="_blank" class="ab-btn-mini" style="background:#475569; color:#fff;">EK-17 PDF</a>
-
-                                            <span class="ab-btn-mini" style="background:#e2e8f0; color:#334155; cursor:default;">🔒 Kilitli</span>
-
-                                            @if (!string.IsNullOrWhiteSpace(basvuru.GoogleFormUrl))
-                                            {
-                                                <form asp-controller="Admin" asp-action="GoogleFormGonder" method="post" style="margin:0;">
-                                                    <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
-                                                    <button type="submit" class="ab-btn-mini" style="background:#6f42c1; color:#fff;">Formu Gönder</button>
-                                                </form>
-                                            }
-
-                                            <button type="button" class="ab-btn-mini" style="background:#d97706; color:#fff;"
-                                                    onclick="gerekceModaliAc('Yeni Sürüm Açma Gerekçesi', 'Tamamlanan başvuru için yeni sürüm açma gerekçesini yazınız:', '/Admin/TamamlananAdminIstisna', @basvuru.EvrakId, 'YeniSurumAc', 'gerekce')">
-                                                Gerekçeli Aç
-                                            </button>
-
-                                            <button type="button" class="ab-btn-mini" style="background:#475569; color:#fff;"
-                                                    onclick="gerekceModaliAc('Arşivleme Gerekçesi', 'Bu başvuruyu arşivleme gerekçesini yazınız:', '/Admin/TamamlananAdminIstisna', @basvuru.EvrakId, 'Arsivle', 'gerekce')">
-                                                Arşivle
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <form asp-controller="Admin" asp-action="EvrakDurumGuncelle" method="post" style="margin:0;">
+                                            <form asp-controller="Admin" asp-action="GoogleFormGonder" method="post" style="display:inline-block; margin:2px;">
                                                 <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
-                                                <input type="hidden" name="yeniDurum" value="Onaylandı" />
-                                                <button type="submit" class="ab-btn-mini" style="background:#28a745; color:#fff;">Onayla</button>
-                                            </form>
-
-                                            <button type="button" class="ab-btn-mini" style="background:#dc3545; color:#fff;"
-                                                    onclick="gerekceModaliAc('Başvuruyu Reddet', 'Öğrenciye bildirilecek ret gerekçesini giriniz:', '/Admin/EvrakDurumGuncelle', @basvuru.EvrakId, 'Reddedildi', 'redNedeni')">
-                                                Reddet
-                                            </button>
-
-                                            <form asp-controller="Admin" asp-action="EvrakSil" method="post" style="margin:0;" onsubmit="return confirm('Bu evrakı sistemden silmek istediğinize emin misiniz?');">
-                                                <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
-                                                <button type="submit" class="ab-btn-mini" style="background:#343a40; color:#fff;">Sil</button>
+                                                <button type="submit" style="background:#6f42c1; color:#fff; border:none; padding:5px 9px; border-radius:4px; cursor:pointer; font-weight:600;">Formu Gönder</button>
                                             </form>
                                         }
-                                    </div>
+                                        <!-- §5 Tamamlanan Belgede Admin İstisnası -->
+                                        <form asp-controller="Admin" asp-action="TamamlananAdminIstisna" method="post" style="display:inline-block; margin:2px;" onsubmit="const g = prompt('Yeni sürüm açma gerekçesini giriniz (§5):'); if(!g) return false; this.querySelector('[name=gerekce]').value = g;">
+                                            <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
+                                            <input type="hidden" name="islemTuru" value="YeniSurumAc" />
+                                            <input type="hidden" name="gerekce" value="" />
+                                            <button type="submit" style="background:#d97706; color:#fff; border:none; padding:5px 9px; border-radius:4px; cursor:pointer; font-weight:600;">Gerekçeli Aç</button>
+                                        </form>
+                                        <form asp-controller="Admin" asp-action="TamamlananAdminIstisna" method="post" style="display:inline-block; margin:2px;" onsubmit="const g = prompt('Arşivleme gerekçesini giriniz (§5):'); if(!g) return false; this.querySelector('[name=gerekce]').value = g;">
+                                            <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
+                                            <input type="hidden" name="islemTuru" value="Arsivle" />
+                                            <input type="hidden" name="gerekce" value="" />
+                                            <button type="submit" style="background:#475569; color:#fff; border:none; padding:5px 9px; border-radius:4px; cursor:pointer; font-weight:600;">Arşivle</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Admin" asp-action="EvrakDurumGuncelle" method="post" style="display: inline-block; margin: 2px;">
+                                            <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
+                                            <input type="hidden" name="yeniDurum" value="Onaylandı" />
+                                            <button type="submit" style="background-color: #28a745; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">Onayla</button>
+                                        </form>
+
+                                        <form asp-controller="Admin" asp-action="EvrakDurumGuncelle" method="post" style="display: inline-block; margin: 2px;" onsubmit="const n = prompt('Ret gerekçesini giriniz:', 'Belge bilgileri eksik veya hatalı.'); if(!n) return false; this.querySelector('[name=redNedeni]').value = n;">
+                                            <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
+                                            <input type="hidden" name="yeniDurum" value="Reddedildi" />
+                                            <input type="hidden" name="redNedeni" value="" />
+                                            <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">Reddet</button>
+                                        </form>
+
+                                        <form asp-controller="Admin" asp-action="EvrakSil" method="post" style="display: inline-block; margin: 2px;" onsubmit="return confirm('Bu evrakı sistemden silmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="evrakId" value="@basvuru.EvrakId" />
+                                            <button type="submit" style="background-color: #343a40; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">Sil</button>
+                                        </form>
+                                    }
                                 </td>
                             </tr>
                         }
@@ -249,47 +209,3 @@
         </div>
     </section>
 </div>
-
-<div id="adminGerekceModal" class="ab-modal-bg">
-    <div class="ab-modal-kutu">
-        <h3 id="modalBaslik" style="margin:0 0 8px 0; color:#0f172a; font-size:1.1rem;">İşlem Gerekçesi</h3>
-        <p id="modalAciklama" style="margin:0 0 12px 0; color:#475569; font-size:0.9rem;"></p>
-        <form id="modalForm" method="post">
-            <input type="hidden" name="evrakId" id="modalEvrakId" />
-            <input type="hidden" id="modalExtraInput" />
-            <textarea id="modalGerekceText" rows="3" required placeholder="Gerekçe giriniz..."
-                      style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem; box-sizing:border-box; margin-bottom:14px;"></textarea>
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button type="button" onclick="document.getElementById('adminGerekceModal').style.display='none'"
-                        style="background:#e2e8f0; color:#334155; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;">
-                    İptal
-                </button>
-                <button type="submit" style="background:#254578; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">Onayla ve Gönder</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script>
-    function gerekceModaliAc(baslik, aciklama, actionUrl, evrakId, extraVal, textFieldName) {
-        document.getElementById('modalBaslik').textContent = baslik;
-        document.getElementById('modalAciklama').textContent = aciklama;
-        const form = document.getElementById('modalForm');
-        form.action = actionUrl;
-        document.getElementById('modalEvrakId').value = evrakId;
-
-        const extraInput = document.getElementById('modalExtraInput');
-        if (actionUrl.includes('TamamlananAdminIstisna')) {
-            extraInput.name = 'islemTuru';
-        } else {
-            extraInput.name = 'yeniDurum';
-        }
-        extraInput.value = extraVal;
-
-        const txt = document.getElementById('modalGerekceText');
-        txt.name = textFieldName;
-        txt.value = '';
-        document.getElementById('adminGerekceModal').style.display = 'flex';
-        txt.focus();
-    }
-</script>

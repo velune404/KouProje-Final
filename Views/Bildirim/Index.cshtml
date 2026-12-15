@@ -1,0 +1,107 @@
+@model List<StajYönetimSistemi.Services.BildirimItem>
+@{
+    string rol = ViewBag.Rol as string ?? "ROLE_STUDENT";
+    bool isAdmin = rol == "ROLE_ADMIN";
+    ViewData["Title"] = "Bildirimler";
+    Layout = isAdmin ? "~/Views/Shared/_AdminPanelLayout.cshtml" : "~/Views/Shared/_PanelLayout.cshtml";
+    int okunmamis = Model.Count(b => !b.OkunduMu);
+}
+
+<style>
+    .bildirim-sayfa { max-width: 980px; margin: 0 auto; padding: 8px 4px 32px; }
+    .bildirim-ust { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .bildirim-ust h2 { margin: 0 0 4px; font-size: 1.4rem; color: #0f172a; }
+    .bildirim-alt-bilgi { color: #64748b; font-size: 0.9rem; }
+    .bildirim-aksiyonlar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bld-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; }
+    .bld-btn-primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .bld-btn-outline { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .bld-uyari { background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; }
+    .bld-bos { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 42px 20px; text-align: center; color: #64748b; }
+    .bld-liste { display: flex; flex-direction: column; gap: 10px; }
+    .bld-kart { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .bld-kart.okunmamis { background: #f0f9ff; border-color: #7dd3fc; border-left: 4px solid #0284c7; }
+    .bld-baslik-satir { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .bld-rozet-yeni { background: #0284c7; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .bld-rozet-ogr { background: #e2e8f0; color: #334155; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+    .bld-mesaj { margin: 0 0 6px; color: #334155; font-size: 0.92rem; line-height: 1.45; }
+    .bld-tarih { color: #64748b; font-size: 0.8rem; }
+    .bld-sag { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex-shrink: 0; }
+</style>
+
+<div class="bildirim-sayfa">
+    <div class="bildirim-ust">
+        <div>
+            <h2>Bildirim Merkezi</h2>
+            <div class="bildirim-alt-bilgi">Toplam @Model.Count bildirim (@okunmamis okunmamış)</div>
+        </div>
+
+        <div class="bildirim-aksiyonlar">
+            @if (okunmamis > 0)
+            {
+                <form asp-controller="Bildirim" asp-action="TumunuOkunduIsaretle" method="post" style="margin:0;">
+                    <button type="submit" class="bld-btn bld-btn-outline">✓ Tümünü Okundu İşaretle</button>
+                </form>
+            }
+            <a asp-controller="@(isAdmin ? "Admin" : "Ogrenci")" asp-action="@(isAdmin ? "AdminListe" : "Index")" class="bld-btn">
+                ← Panele Dön
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="bld-uyari">@TempData["Basari"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="bld-bos">
+            Henüz görüntülenecek bir bildiriminiz bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="bld-liste">
+            @foreach (var b in Model)
+            {
+                <div class="bld-kart @(b.OkunduMu ? "" : "okunmamis")">
+                    <div>
+                        <div class="bld-baslik-satir">
+                            @if (!b.OkunduMu)
+                            {
+                                <span class="bld-rozet-yeni">Yeni</span>
+                            }
+                            <strong>@b.Baslik</strong>
+                            @if (isAdmin && !string.IsNullOrWhiteSpace(b.OgrenciAdSoyad))
+                            {
+                                <span class="bld-rozet-ogr">@b.OgrenciAdSoyad (@b.OgrenciNo)</span>
+                            }
+                        </div>
+                        <p class="bld-mesaj">@b.Mesaj</p>
+                        <span class="bld-tarih">@b.OlusturmaTarihi</span>
+                    </div>
+
+                    <div class="bld-sag">
+                        @if (b.EvrakId.HasValue)
+                        {
+                            <a asp-controller="@(isAdmin ? "Admin" : "Ogrenci")"
+                               asp-action="OcrRapor"
+                               asp-route-evrakId="@b.EvrakId.Value"
+                               class="bld-btn bld-btn-primary">
+                                Raporu İncele
+                            </a>
+                        }
+                        @if (!b.OkunduMu)
+                        {
+                            <form asp-controller="Bildirim" asp-action="OkunduIsaretle" method="post" style="margin:0;">
+                                <input type="hidden" name="id" value="@b.Id" />
+                                <button type="submit" class="bld-btn">Okundu</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
