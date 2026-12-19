@@ -309,7 +309,11 @@ namespace StajYönetimSistemi.Services
             }
 
             bool eslesiyor = s1 != "—" && s2 != "—"
-                && string.Equals(Regex.Replace(s1, @"\s+", " "), Regex.Replace(s2, @"\s+", " "), StringComparison.OrdinalIgnoreCase);
+                && (string.Equals(Regex.Replace(s1, @"\s+", " "), Regex.Replace(s2, @"\s+", " "), StringComparison.OrdinalIgnoreCase)
+                    || (alanAdi == "Toplam Staj Günü"
+                        && decimal.TryParse(s1.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d1)
+                        && decimal.TryParse(s2.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d2)
+                        && d1 == d2));
 
             string not = s2 == "—" ? "Belgeden okunamadı" : s1 == "—" ? "Sistemde kayıtlı değil" : eslesiyor ? "Eşleşiyor" : "Farklılık tespit edildi";
             liste.Add(new OcrKarsilastirmaSatiri(alanAdi, s1, s2, eslesiyor, not));

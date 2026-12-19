@@ -497,16 +497,53 @@ namespace StajYönetimSistemi.Services
                 }
             };
 
-            var birlesikBulgular = ocr.EkBulgular
-                .Select(b => new { seviye = b.Seviye, alan = b.Alan, aciklama = b.Aciklama })
-                .ToList();
+            static string BulguSeviyeNormalize(string? ham, out bool bilgiNotu)
+            {
+                bilgiNotu = false;
+                var s = (ham ?? string.Empty).Trim().ToUpperInvariant()
+                    .Replace('İ', 'I').Replace('Ğ', 'G').Replace('Ü', 'U')
+                    .Replace('Ş', 'S').Replace('Ö', 'O').Replace('Ç', 'C');
+                if (s == "HATA" || s == "ERROR") return "HATA";
+                if (s == "UYARI" || s == "WARNING") return "UYARI";
+                bilgiNotu = true;
+                return "UYARI";
+            }
+
+            static (string seviye, string alan, string aciklama)? BulguHazirla(string? sev, string? aln, string? ack)
+            {
+                var aciklama = (ack ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(aciklama)) return null;
+
+                var seviye = BulguSeviyeNormalize(sev, out bool bilgiNotu);
+                if (bilgiNotu && !aciklama.StartsWith("[BİLGİ]", StringComparison.OrdinalIgnoreCase))
+                    aciklama = "[BİLGİ] " + aciklama;
+
+                var alan = string.IsNullOrWhiteSpace(aln) ? "ocr.genel" : aln.Trim();
+                if (alan.Length > 120) alan = alan[..120];
+                if (aciklama.Length > 600) aciklama = aciklama[..597] + "...";
+
+                return (seviye, alan, aciklama);
+            }
+
+            var birlesikBulgular = new List<object>();
+            var eklenenAnahtar = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void BulguEkle(string? sev, string? aln, string? ack)
+            {
+                var hazir = BulguHazirla(sev, aln, ack);
+                if (hazir == null) return;
+                var anahtar = $"{hazir.Value.alan}\n{hazir.Value.aciklama}";
+                if (eklenenAnahtar.Add(anahtar))
+                    birlesikBulgular.Add(new { seviye = hazir.Value.seviye, alan = hazir.Value.alan, aciklama = hazir.Value.aciklama });
+            }
+
+            foreach (var b in ocr.EkBulgular)
+                BulguEkle(b.Seviye, b.Alan, b.Aciklama);
+
             if (ekstraBulgular != null)
             {
                 foreach (var eb in ekstraBulgular)
-                {
-                    if (!birlesikBulgular.Any(x => x.alan == eb.Alan && x.aciklama == eb.Aciklama))
-                        birlesikBulgular.Add(new { seviye = eb.Seviye, alan = eb.Alan, aciklama = eb.Aciklama });
-                }
+                    BulguEkle(eb.Seviye, eb.Alan, eb.Aciklama);
             }
             var ekBulgularJson = JsonSerializer.Serialize(birlesikBulgular);
             var alanlarJson = JsonSerializer.Serialize(alanlarObj);

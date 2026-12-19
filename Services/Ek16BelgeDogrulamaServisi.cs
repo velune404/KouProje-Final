@@ -9,14 +9,19 @@ namespace StajYönetimSistemi.Services
 
     public static class Ek16BelgeDogrulamaServisi
     {
-        private static readonly string[] Ek16AnahtarKelimeler =
+        private static readonly string[] GucluAnahtarKelimeler =
         [
-            "EK-16", "EK 16", "EK16",
-            "STAJ BAŞVURU", "STAJ BASVURU",
-            "ZORUNLU STAJ", "STAJ KABUL",
-            "KOCAELİ ÜNİVERSİTESİ", "KOCAELI UNIVERSITESI",
-            "ÖĞRENCİ İŞLERİ", "OGRENCI ISLERI",
-            "İŞVEREN", "ISVEREN", "STAJ YAPILACAK KURUM"
+            "EK-16", "EK 16", "EK16", "MF-OGR-EK-16",
+            "STAJ BASVURU", "ZORUNLU STAJ", "STAJ KABUL",
+            "STAJ YAPILACAK", "STAJ YERI", "STAJ SURE",
+            "KOCAELI UNIVERSITESI", "OGRENCI ISLERI",
+            "ISVEREN", "MUHENDIS SAYISI"
+        ];
+
+        private static readonly string[] GorselYumusakKelimeler =
+        [
+            "STAJ", "KOCAELI", "MUHENDIS", "OGRENCI",
+            "KASE", "IMZA", "KURUM", "FAKULTE", "BOLUM"
         ];
 
         public static Ek16DogrulamaSonucu BelgeyiDogrula(
@@ -26,29 +31,57 @@ namespace StajYönetimSistemi.Services
         {
             var bulgular = new List<(string Seviye, string Alan, string Aciklama)>();
             string ham = (ocr.HamMetin ?? string.Empty).Trim();
+            string normUzanti = (uzanti ?? string.Empty).ToLowerInvariant();
+            if (!normUzanti.StartsWith('.') && normUzanti.Length > 0)
+                normUzanti = "." + normUzanti;
+
+            bool gorselVeyaTarama =
+                normUzanti is ".jpg" or ".jpeg" or ".png" ||
+                ocr.EkBulgular.Any(b => b.Alan is "ocr.htr" or "ocr.guven" or "ocr.pdf_tarama");
+
+            bool dusukGuven = ocr.EkBulgular.Any(b => b.Alan == "ocr.guven");
+
             bool metinVar = !string.IsNullOrWhiteSpace(ham) &&
                             !ham.Contains("Okunabilir metin bulunamadı", StringComparison.OrdinalIgnoreCase) &&
-                            ham.Length >= 25;
+                            ham.Length >= 40;
 
-            // §4.4 Gerçek EK-16 belge türü kontrolü
+            // §4.4 Gerçek EK-16 belge türü kontrolü (OCR Türkçe karakter düşüşlerine dayanıklı)
             if (metinVar)
             {
-                string buyukMetin = ham.ToUpper(new CultureInfo("tr-TR"));
-                int eslesenKelime = Ek16AnahtarKelimeler.Count(k => buyukMetin.Contains(k, StringComparison.Ordinal));
-                if (eslesenKelime == 0)
+                string katlanmis = TurkceKatla(ham);
+                int gucluEslesme = GucluAnahtarKelimeler.Count(k => katlanmis.Contains(k, StringComparison.Ordinal));
+                int yumusakEslesme = GorselYumusakKelimeler.Count(k => katlanmis.Contains(k, StringComparison.Ordinal));
+
+                if (!gorselVeyaTarama && gucluEslesme == 0)
                 {
                     return new Ek16DogrulamaSonucu(
                         GecerliEk16Mi: false,
                         RedNedeni: "Yüklenen dosya EK-16 Staj Başvuru Formu içeriğiyle uyuşmuyor. Lütfen yalnızca resmi EK-16 belgesini yükleyiniz.",
                         EkBulgular: bulgular);
                 }
+
+                if (gorselVeyaTarama && !dusukGuven && gucluEslesme == 0 && yumusakEslesme < 2 && ham.Length >= 150)
+                {
+                    return new Ek16DogrulamaSonucu(
+                        GecerliEk16Mi: false,
+                        RedNedeni: "Yüklenen görsel/tarama EK-16 Staj Başvuru Formu içeriğiyle uyuşmuyor. Daha net bir EK-16 fotoğrafı veya taraması yükleyiniz.",
+                        EkBulgular: bulgular);
+                }
+
+                if (gorselVeyaTarama && gucluEslesme == 0 && yumusakEslesme < 2)
+                {
+                    bulgular.Add((
+                        "UYARI",
+                        "Taranmış Belge Doğrulaması",
+                        "Fotoğraf/tarama üzerindeki metin kısmi okunduğu için EK-16 anahtar alanları otomatik teyit edilemedi; yönetici incelemesi gereklidir."));
+                }
             }
-            else if (uzanti == ".pdf")
+            else if (normUzanti == ".pdf")
             {
                 bulgular.Add((
                     "UYARI",
                     "Taranmış PDF / OCR",
-                    "PDF dosyasında seçilebilir metin katmanı bulunamadı (taranmış görüntü PDF). Alanlar manuel/yönetici kontrolü gerektirebilir."));
+                    "PDF dosyasında okunabilir metin katmanı/görsel metin bulunamadı. Alanlar manuel/yönetici kontrolü gerektirebilir."));
             }
 
             // §4.5 İmza ve kaşe kuralları (Öğrenci & Danışman boş, İşveren imza & kaşe dolu)
@@ -105,6 +138,17 @@ namespace StajYönetimSistemi.Services
             }
 
             return new Ek16DogrulamaSonucu(true, null, bulgular);
+        }
+
+        private static string TurkceKatla(string s)
+        {
+            return s.Replace('İ', 'I').Replace('ı', 'I')
+                    .Replace('Ş', 'S').Replace('ş', 'S')
+                    .Replace('Ğ', 'G').Replace('ğ', 'G')
+                    .Replace('Ü', 'U').Replace('ü', 'U')
+                    .Replace('Ö', 'O').Replace('ö', 'O')
+                    .Replace('Ç', 'C').Replace('ç', 'C')
+                    .ToUpperInvariant();
         }
     }
 }
